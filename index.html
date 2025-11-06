@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stitch → Clock → Cards</title>
+  <style>
+    :root{
+      --bg: #b7c8dc;
+      --clock-color: #222;
+      --card-width: 140px;   /* adjust card size */
+      --card-height: 200px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:var(--bg);
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      overflow:hidden;
+    }
+
+    /* ---------------- STITCH SCENE ---------------- */
+    .stitch-scene {
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:40px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      /* exit anim starts at 4s (pop+message completes earlier) */
+      animation: sceneExit 1.6s ease forwards;
+      animation-delay: 4s;
+    }
+
+    .character {
+      width:480px;
+      max-width:85vw;
+      animation: popUp 1.4s cubic-bezier(.18,.9,.28,1) forwards;
+    }
+
+    @keyframes popUp {
+      0%   { transform: translateY(380px); opacity:0; }
+      60%  { transform: translateY(-18px); opacity:1; }
+      100% { transform: translateY(0); }
+    }
+
+    @keyframes sceneExit {
+      to { transform: translate(-50%, -120vh); opacity:0; }
+    }
+
+    .chatbox {
+      position:absolute;
+      top:-48px;
+      right:100px;
+      background:#fff;
+      padding:18px 26px;
+      border-radius:18px;
+      box-shadow:0 8px 22px rgba(0,0,0,0.12);
+      border:1px solid rgba(0,0,0,0.06);
+      font-weight:600;
+      font-size:1.1rem;
+      opacity:0;
+      transform:scale(.96);
+      animation: showBubble .9s cubic-bezier(.2,.9,.2,1) forwards;
+      animation-delay:1.6s;
+      line-height:1.05;
+      max-width:320px;
+    }
+    @keyframes showBubble { to { opacity:1; transform:scale(1);} }
+
+    .chatbox::after{
+      content:"";
+      position:absolute;
+      bottom:-12px;
+      left:26px;
+      border-width:12px 12px 0 12px;
+      border-style:solid;
+      border-color:#fff transparent transparent transparent;
+      filter:drop-shadow(0 2px 6px rgba(0,0,0,0.06));
+    }
+
+    /* ---------------- CLOCK SCENE ---------------- */
+    .clock {
+      position:absolute;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:11rem;
+      line-height:0.9;
+      font-weight:800;
+      color:var(--clock-color);
+      letter-spacing:6px;
+      opacity:0;
+      animation: showClock .9s ease forwards;
+      animation-delay: 5.5s; /* appears after stitch leaves */
+      user-select:none;
+      transform-origin:center;
+    }
+    @keyframes showClock { to { opacity: 1; } }
+
+    .clock .fixed { display:inline-block; }
+
+    /* last digit stacked so that animating -50% brings 1 into view */
+    .digit-change {
+      display:inline-block;
+      width:0.9ch;
+      overflow:hidden;
+      height:1em;
+      vertical-align:middle;
+      position:relative;
+    }
+    .digit-stack {
+      display:flex;
+      flex-direction:column;
+      transform:translateY(0);
+      animation: scrollDigit .8s ease-in-out forwards;
+      animation-delay: 6.5s; /* flip time */
+    }
+    .digit-stack > div{
+      height:1em;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:inherit;
+      line-height:1;
+    }
+    @keyframes scrollDigit { to { transform: translateY(-50%); } }
+
+    /* ---------------- CARDS SCENE ---------------- */
+    .cards-wrap {
+      position:absolute;
+      bottom:6vh;
+      left:50%;
+      transform:translateX(-50%);
+      display:flex;
+      gap:28px;
+      align-items:center;
+      justify-content:center;
+      opacity:0;
+      animation: revealCards 0.001s linear forwards; /* just to set initial state; actual pop handled per-card */
+      animation-delay: 9.5s; /* whole cards sequence begins after pause */
+      pointer-events:none;
+    }
+    @keyframes revealCards { to { opacity:1; } }
+
+    .card {
+      width:var(--card-width);
+      height:var(--card-height);
+      perspective:1200px; /* makes 3D look more realistic */
+      transform-style:preserve-3d;
+      position:relative;
+      transform-origin:center;
+      opacity:0;
+      transform: translateY(20px) scale(.98);
+    }
+
+    /* pop-in (one by one) */
+    .card.popIn {
+      animation: cardPop .35s cubic-bezier(.2,.9,.2,1) forwards;
+    }
+    @keyframes cardPop {
+      to { opacity:1; transform: translateY(0) scale(1); }
+    }
+
+    /* inner flipping element */
+    .card-inner {
+      position:relative;
+      width:100%;
+      height:100%;
+      transform-style:preserve-3d;
+      transition: transform .8s cubic-bezier(.2,.95,.2,1);
+    }
+
+    /* the visible sides */
+    .card-face {
+      position:absolute;
+      inset:0;
+      backface-visibility:hidden;
+      border-radius:10px;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    /* back (shows first) */
+    .card-back {
+      background-size:cover;
+      background-position:center;
+      background-repeat:no-repeat;
+      transform: rotateY(0deg);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    /* front (revealed after rotateY(180deg)) */
+    .card-front {
+      background:#fff;
+      transform: rotateY(180deg);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    /* when .flipped added to .card-inner it rotates to reveal front */
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* front text box styling (empty / placeholder) */
+    .text-box {
+      width:80%;
+      height:48%;
+      border:2px dashed rgba(0,0,0,0.08);
+      border-radius:8px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      font-size:1.05rem;
+      color:#222;
+      text-align:center;
+      padding:6px;
+      background:rgba(255,255,255,0.7);
+    }
+
+    /* subtle 3D tilt on hover (optional) */
+    .card:hover { transform: translateY(-6px) scale(1.02); transition:transform .2s ease; pointer-events:auto; }
+
+    /* ---------------- STAGGER DELAYS (per card) ----------------
+       We'll use inline-style delays in HTML to control each card's popIn and flip.
+    */
+
+    /* small responsive tweaks */
+    @media (max-width:700px) {
+      :root { --card-width:110px; --card-height:160px; }
+      .clock { font-size:7rem; letter-spacing:4px; }
+      .chatbox{ right:40px; top:-56px; padding:12px 16px; font-size:1rem;}
+      .character{ width:78vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STITCH SCENE -->
+  <div class="stitch-scene">
+    <div class="chatbox">YESS, you are right,<br>I'm not your BEST FRIEND.</div>
+    <!-- Use relative filename (image in same folder) -->
+    <img class="character" src="stitch_character.png" alt="Stitch character">
+  </div>
+
+  <!-- CLOCK SCENE -->
+  <div class="clock" aria-hidden="true">
+    <span class="fixed">11:1</span>
+    <span class="digit-change" aria-hidden="true">
+      <div class="digit-stack" aria-hidden="true">
+        <div>0</div>
+        <div>1</div>
+      </div>
+    </span>
+  </div>
+
+  <!-- CARDS SCENE -->
+<div class="cards-wrap" aria-hidden="true">
+  <!-- Card 1 -->
+  <div class="card" style="--popDelay:9.6s; --flipDelay:10.0s;">
+    <div class="card-inner">
+      <div class="card-face card-back" style="background-image:url('card-back-1.png');"></div>
+      <div class="card-face card-front">
+        <div class="text-box">You're my BESTEST FRIEND EVA</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2 -->
+  <div class="card" style="--popDelay:10.2s; --flipDelay:10.6s;">
+    <div class="card-inner">
+      <div class="card-face card-back" style="background-image:url('card-back-2.png');"></div>
+      <div class="card-face card-front">
+        <div class="text-box">and you know that there doesn't exist</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3 -->
+  <div class="card" style="--popDelay:10.8s; --flipDelay:11.2s;">
+    <div class="card-inner">
+      <div class="card-face card-back" style="background-image:url('card-back-3.png');"></div>
+      <div class="card-face card-front">
+        <div class="text-box">any word like bestest in books,</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4 -->
+  <div class="card" style="--popDelay:11.4s; --flipDelay:11.8s;">
+    <div class="card-inner">
+      <div class="card-face card-back" style="background-image:url('card-back-4.png');"></div>
+      <div class="card-face card-front">
+        <div class="text-box">just like our bond.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 5 -->
+  <div class="card" style="--popDelay:12.0s; --flipDelay:12.4s;">
+    <div class="card-inner">
+      <div class="card-face card-back" style="background-image:url('card-back-5.png');"></div>
+      <div class="card-face card-front">
+        <div class="text-box">But bata dere ek din apne baare mein</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <!-- small inline script to trigger staggered animations (no external JS) -->
+  <script>
+    /* We use a tiny script only to add classes at the exact scheduled times so the animation
+       ordering & delays are precise and easy to tune. This keeps the CSS purely responsible
+       for visual animations while JS only triggers class additions. */
+    (function(){
+      // convenience: query all cards
+      const cards = document.querySelectorAll('.cards-wrap .card');
+
+      // For each card, read CSS custom property values set in style attribute:
+      // --popDelay and --flipDelay
+      cards.forEach((card, i) => {
+        const style = getComputedStyle(card);
+        const popDelay = parseTime(style.getPropertyValue('--popDelay')) ?? (9.6 + i*0.6);
+        const flipDelay = parseTime(style.getPropertyValue('--flipDelay')) ?? (popDelay + 0.4);
+
+        // schedule pop-in
+        setTimeout(() => {
+          card.classList.add('popIn'); // makes opacity and translate animate via CSS
+        }, popDelay * 1000);
+
+        // schedule flip: add .flipped class (rotates inner)
+        setTimeout(() => {
+          card.classList.add('flipped');
+        }, flipDelay * 1000);
+      });
+
+      // helper: parse "9.6s" or "9.6" to number in seconds
+      function parseTime(val){
+        if(!val) return null;
+        val = val.trim();
+        if(val.endsWith('s')) val = val.slice(0,-1);
+        const n = parseFloat(val);
+        return isNaN(n) ? null : n;
+      }
+    })();
+
+    setTimeout(() => {
+    window.location.href = "bestest_friends.html"; // link to your second page
+  }, 25000); // time in milliseconds (16s = 16,000ms)
+  </script>
+</body>
+</html>

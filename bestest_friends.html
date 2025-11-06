@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bestest of Friends</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: "Poppins", system-ui, sans-serif;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* -------- INTRO TEXT -------- */
+    .intro-text {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #000;
+      text-align: center;
+      opacity: 0;
+      animation: fadeInOut 4s ease forwards;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      70% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* -------- IMAGE SCENE -------- */
+    .photo-scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      animation: showPhoto 1.5s ease forwards;
+      animation-delay: 4s;
+    }
+
+    .photo-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(20px);
+      transform: scale(1.1);
+    }
+
+    .photo-main {
+      position: absolute;
+      inset: 0;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    @keyframes showPhoto {
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Intro message -->
+  <div class="intro-text">"how to be the BESTEST OF FRIENDS" likhi jayegi.</div>
+
+  <!-- Image scene -->
+  <div class="photo-scene">
+    <!-- background blur -->
+    <div class="photo-bg" style="background-image: url('how_to_be_the_bestest_friends.png');"></div>
+    <!-- main photo -->
+    <div class="photo-main" style="background-image: url('how_to_be_the_bestest_friends.png');"></div>
+  </div>
+
+</body>
+</html>
